@@ -172,6 +172,47 @@
       outline-offset: 4px;
     }
 
+    .name-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+
+    .name-field {
+      border-bottom: 1px solid var(--line-strong);
+      transition: border-color 180ms ease;
+    }
+
+    .name-field:focus-within { border-bottom-color: var(--white); }
+
+    .name-field input {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      color: var(--white);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      padding: 12px 0;
+      min-width: 0;
+      width: 100%;
+      border-radius: 0;
+    }
+
+    .name-field input::placeholder {
+      color: rgba(255, 255, 255, 0.5);
+      letter-spacing: 0.08em;
+      font-size: 13px;
+    }
+
+    .name-field input:focus { outline: none; }
+    .name-field input:focus-visible {
+      outline: 1px solid var(--white);
+      outline-offset: 4px;
+    }
+
     .field {
       display: grid;
       grid-template-columns: 1fr auto;
@@ -306,6 +347,9 @@
       .identity { margin-top: 16px; font-size: 11px; letter-spacing: 0.14em; padding-left: 0.14em; }
       .waitlist { margin-top: 40px; }
       .modes { gap: 22px; margin-bottom: 14px; }
+      .name-row { gap: 14px; margin-bottom: 6px; }
+      .name-field input { text-align: center; padding: 12px 0 10px; }
+      .name-field input::placeholder { text-align: center; }
       .field {
         display: flex;
         flex-direction: column;
@@ -361,6 +405,16 @@
           </div>
 
           <form id="waitlist-form" novalidate>
+            <div class="name-row">
+              <div class="name-field">
+                <label class="sr-only" for="first-name">First name</label>
+                <input id="first-name" name="first_name" type="text" autocomplete="given-name" placeholder="First name" spellcheck="false">
+              </div>
+              <div class="name-field">
+                <label class="sr-only" for="last-name">Last name</label>
+                <input id="last-name" name="last_name" type="text" autocomplete="family-name" placeholder="Last name" spellcheck="false">
+              </div>
+            </div>
             <label class="sr-only" for="contact" id="contact-label">Email address</label>
             <div class="field">
               <input id="contact" name="contact" type="email" inputmode="email" autocomplete="email" placeholder="Email address" spellcheck="false">
@@ -410,6 +464,8 @@
     const WAITLIST_ENDPOINT = "https://docs.google.com/forms/d/e/1FAIpQLSeEUePSXPqqS-FPJhysH_4wvvAqrUoKQz-CwCu_Y7iCS8_eYw/formResponse";
     const WAITLIST_ACCESS_KEY = "";
     const GOOGLE_FORM_FIELDS = {
+      firstName: "entry.1054600501",
+      lastName: "entry.794334773",
       channel: "entry.1923393069",
       contact: "entry.1806993259",
       source: "entry.329335694"
@@ -417,6 +473,8 @@
 
     const waitlist = document.getElementById("waitlist");
     const form = document.getElementById("waitlist-form");
+    const firstNameInput = document.getElementById("first-name");
+    const lastNameInput = document.getElementById("last-name");
     const input = document.getElementById("contact");
     const label = document.getElementById("contact-label");
     const note = document.getElementById("note");
@@ -475,10 +533,22 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
+      const firstName = firstNameInput.value.trim();
+      const lastName = lastNameInput.value.trim();
       const value = input.value.trim();
       note.classList.remove("error");
       note.textContent = "";
 
+      if (!firstName) {
+        showError("Enter your first name.");
+        firstNameInput.focus();
+        return;
+      }
+      if (!lastName) {
+        showError("Enter your last name.");
+        lastNameInput.focus();
+        return;
+      }
       if (!value) {
         showError(mode === "sms" ? "Enter a phone number." : "Enter an email address.");
         input.focus();
@@ -504,6 +574,8 @@
       note.textContent = "Sending…";
       try {
         const payload = {
+          first_name: firstName,
+          last_name: lastName,
           channel: mode,
           value: value,
           source: "iknow-coming-2027"
@@ -514,6 +586,8 @@
         const isAppsScript = WAITLIST_ENDPOINT.includes("script.google.com");
         if (isGoogleForm) {
           const body = new URLSearchParams();
+          body.append(GOOGLE_FORM_FIELDS.firstName, firstName);
+          body.append(GOOGLE_FORM_FIELDS.lastName, lastName);
           body.append(GOOGLE_FORM_FIELDS.channel, mode);
           body.append(GOOGLE_FORM_FIELDS.contact, value);
           body.append(GOOGLE_FORM_FIELDS.source, "iknow-coming-2027");
